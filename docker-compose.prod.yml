@@ -1,0 +1,34 @@
+version: '3.8'
+services:
+  database:
+    container_name: accord_database
+    image: mongo:5-focal
+    ports: [27017:27017]
+    volumes: [accord:/data/db]
+    restart: unless-stopped
+  app:
+    container_name: accord_app
+    depends_on: [database]
+    build:
+      context: ./
+      dockerfile: Dockerfile.prod
+    ports: [3000:3000, 4200:4200]
+    env_file: [./backend/.env]
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      FRONTEND_PORT: 4200
+    volumes:
+      - accord_uploads:/app/backend/assets/upload
+      - accord_logs:/app/backend/logs
+      - accord_keys:/app/backend/keys
+    restart: unless-stopped
+volumes:
+  accord:
+  accord_uploads:
+  accord_logs:
+  accord_keys:
+
+  accord_uploads:
+  accord_logs:
+  accord_keys:

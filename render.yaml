@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: the-fireflies-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /v2/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: WEBSITE_URL
+        value: https://the-fireflies.pages.dev
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: SUPABASE_URL
+        value: https://zuidziuutoeilgrpxwoj.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SELLAUTH_API_KEY
+        sync: false
+      - key: SELLAUTH_SHOP_ID
+        value: "257973"
+      - key: SELLAUTH_SHOP_URL
+        value: https://sackboymarket.mysellauth.com
+      - key: SELLAUTH_PRODUCT_ID
+        value: "823412"
+      - key: SELLAUTH_VARIANT_ID
+        value: "1412538"

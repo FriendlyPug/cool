@@ -1,0 +1,58 @@
+FROM node:18-bullseye-slim
+
+# System dependencies: git for github:acrdapp/ion, build tools for native addons (e.g. re2), openssl for JWT key generation
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    python3 \
+    make \
+    g++ \
+    openssl \
+    ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+# Global tools: typescript (required by @acrd/types preinstall) and serve (for serving built frontend)
+RUN npm install -g typescript serve
+
+# Create non-root app user and writable runtime directories
+RUN groupadd -r app && useradd -r -g app -m app \
+  && mkdir -p /app/backend/keys /app/backend/assets/upload /app/backend/logs \
+  && chown -R app:app /app
+
+USER app
+WORKDIR /app
+
+# Copy and compile shared types first (.dockerignore excludes lib/)
+COPY --chown=app:app ./frontend/src/types ./frontend/src/types
+RUN cd /app/frontend/src/types && tsc
+
+# Install frontend dependencies
+WORKDIR /app/frontend
+COPY --chown=app:app ./frontend/package*.json ./
+RUN npm install --force
+
+# Install backend dependencies
+WORKDIR /app/backend
+COPY --chown=app:app ./backend/package*.json ./
+RUN npm install --force
+
+# Copy remaining application source
+WORKDIR /app
+COPY --chown=app:app ./config.yaml ./config.yaml
+COPY --chown=app:app ./bin ./bin
+COPY --chown=app:app ./frontend ./frontend
+COPY --chown=app:app ./backend ./backend
+
+# Normalize line endings and permissions on startup script
+RUN sed -i 's/\r$//' /app/bin/start-prod.sh && chmod +x /app/bin/start-prod.sh
+
+# Build frontend for production (override FRONTEND_ENV_FILE build arg if needed, e.g. env/.env.dev)
+ARG FRONTEND_ENV_FILE=env/.env.prod
+WORKDIR /app/frontend
+RUN npx dotenv -e "${FRONTEND_ENV_FILE}" craco build && cp build/index.html build/404.html
+
+WORKDIR /app
+ENV NODE_ENV=production
+EXPOSE 3000
+EXPOSE 4200
+
+CMD ["./bin/start-prod.sh"]
